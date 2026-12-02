@@ -13,8 +13,7 @@ all the difficulty lives: Picsum can never be wrong, because any photo satisfies
 "give me a photo". Foodsum can be wrong on every request, and **a wrong picture
 of your dinner is worse than no picture at all.**
 
-Status: **stage 1 — the matcher, proven against real data. The corpus is
-empty.** See "What is not built" at the bottom.
+Status: **in use.** `corpus/index.json` holds 48 dishes (44 with images) and 24 meals (all with images); the latest tag is `v5`. Health renders the images through `Health/lib/foodImage.ts`, served from jsDelivr. See "What is not built" at the bottom.
 
 **Resolution is a hybrid:** a photograph of the whole plate when we have one,
 otherwise a strip of dish photos, otherwise nothing. See §0 below for the
@@ -42,7 +41,7 @@ All 7 unresolved fragments are **deliberate refusals**, not gaps: 6 × bare
 ```
 npm run report          # the full breakdown, every resolution grouped by dish
 npm run report -- --db  # same, straight from health_db_local
-npm test                # 38 tests, including the numbers above
+npm test                # the test suite, including the numbers above
 ```
 
 **The 6 meal entries do not move any of those numbers, and that is deliberate:**
@@ -271,7 +270,7 @@ wrong-format file cannot reach the corpus. `AGENTS.md` is what Codex reads;
 |---|---|
 | `npm run missing` | **Two queues** — dishes with no image and meals with no image — each entry with its prompt already assembled from the right `STYLE.md` prefix (a meal has its own; a meal shot with the dish prompt is one bowl of something). A meal entry also prints `must show:` its components. `--demand` orders dishes by real-log frequency and meals by how often the whole string was logged — from the live table with `--db`/`--dump`, otherwise from the 37-row test fixture, and it says which; `--db` refreshes portions from Health's `Food` table; `--dishes`/`--meals` select one queue; `--prompts` prints prompts alone; `--limit N`. |
 | `npm run export` | **The same brief, as data.** One JSON (or `--csv`) record per subject carrying `slug`, `name`, `portion`, `mustShow`, `existingVariants`, the exact `file` to save into `inbox/`, and the assembled `prompt` — plus STYLE.md's exclusions and what ingest will do to the image. For a script, a spreadsheet, or a batch handed to a model. `--all` includes subjects that already have an image (that is how you queue a SECOND variant); `--out`, `--demand`, `--limit`, `--dishes`/`--meals`, `--db`. |
-| `npm run pull` | **The one command that goes to Health.** Reads its curated `Food` table for portions and its `Meal` table for demand, then reports the growth queue: fragments no dish claims (candidates for `src/dishes.ts`), recorded refusals still occurring (leave them alone), and whole strings logged 2+ times composing 2+ known dishes (candidates for `src/meals.ts`). Dry by default; `--write` updates `corpus/portions.json`; `--dump [file]` reads a droplet snapshot (every user's rows) instead of a database; `--url` points at a tunnel or another deployment; `--fixture` also refreshes the test snapshot. |
+| `npm run pull` | **The one command that goes to Health.** Reads its curated `Food` table for portions and its `Meal` table for demand, then reports the growth queue: fragments no dish claims (candidates for `src/dishes.ts`), recorded refusals still occurring (leave them alone), and whole strings logged 2+ times composing 2+ known dishes (candidates for `src/meals.ts`). Dry by default; `--write` updates `corpus/portions.json`; `--dump [file]` reads a production snapshot (every user's rows) instead of a database; `--url` points at a tunnel or another deployment; `--fixture` also refreshes the test snapshot. |
 | `npm run ingest` | Per file: validates the filename against the catalogue, centre-crops to 4:3, writes every ladder rung the source supports **without upscaling** (400×300 mandatory), encodes WebP, steps quality down until each rung is under budget, strips all metadata, writes a `meta.json` sidecar carrying `styleVersion`, and rebuilds `index.json`. `--dry` writes nothing; `--keep` leaves the source in `inbox/`; `--budget-scale`. |
 | `npm run check` | The drift detector. Every index entry: file exists · exact dimensions · WebP · under budget · no EXIF/ICC/IPTC/XMP · has a sidecar. Every file on disk: accounted for, contiguous variant numbering, no orphans. `--style v1` also lists images not on that style version. |
 
@@ -300,17 +299,21 @@ aliases from whatever was logged is a matcher that has learned to guess.
 ### Where "the server" is
 
 There is no line from a laptop to hosted Health's Postgres — it is loopback-only
-on the droplet by design (`Lumen/ARCHITECTURE.md` §5). There are two routes to
-production food data, and they answer different questions:
+on the VPS by design (`Lumen/ARCHITECTURE.md` §5).
+
+> **⚠️ Outdated:** `Health/foodsum-dump.sh` still points at the retired droplet
+> (`165.22.216.48`), so it dumps a stale database or fails. Do not use it until
+> it is repointed at the VPS (`200.234.42.67`). `sync-db.sh` was repointed on
+> 2026-09-01 and works. `npm run brief -- --prod` also reads production
+> directly, over ssh to the VPS.
 
 ```bash
-# THE ONE TO USE — a snapshot taken over ssh, psql running ON the droplet.
-cd Health && ./foodsum-dump.sh           # → Foodsum/data/health-dump.json
-cd ../Foodsum && npm run pull -- --dump  # or missing/export, same flag
-
-# The full mirror, when you want to RUN Health against production rows.
-cd Lumen && ./sync-db.sh sync Health     # mirror the droplet into health_db_local
+cd Lumen && ./sync-db.sh sync Health     # mirror production into health_db_local
 cd Foodsum && npm run pull -- --write    # then this reads the real rows
+
+# Once foodsum-dump.sh is repointed at the VPS:
+cd Health && ./foodsum-dump.sh           # → Foodsum/data/health-dump.json
+cd ../Foodsum && npm run pull -- --dump
 ```
 
 **Prefer the dump for anything that decides what gets generated.**
@@ -365,7 +368,7 @@ scripts/report-real-meals.mjs
 scripts/missing.mjs   the generation queue
 scripts/ingest.mjs    inbox → corpus, the enforcement step
 scripts/check.mjs     the drift detector
-test/                 38 tests; fixture = the 37 real Meal names
+test/                 tests; fixture = the 37 real Meal names
 ```
 
 Meals go through the pipeline **identically** to dishes — same images tree, same
@@ -432,19 +435,13 @@ Health rather than in the matcher.
 | Third-party food photos | A corpus we generate has no attribution obligation and no per-file licence audit. Health's exercise art needed a 4,000-word attribution document to stay compliant. |
 | Brands / packaged products | Trade dress. The real exposure in a generated corpus is trademark, not copyright. |
 
-**It is also not wired into Health.** That is a separate decision — see
-`DECISIONS.md` (2026-08-25) and `NEXT.md`.
+Health is the consumer, through `Health/lib/foodImage.ts`.
 
 ---
 
 ## What is not built
 
-- **The corpus.** Zero images — dishes and meals alike, so the hybrid's step 1
-  has never once fired against a real file. This is the long pole. The *pipeline* that
-  turns a generated picture into a corpus entry is built and verified
-  (`missing` → `ingest` → `check`, above); what has not happened is a single
-  real generated food image going through it, so nothing here establishes that
-  a model actually follows `STYLE.md`.
+- **Four dish images** (48 dishes, 44 with images). `npm run brief -- --prod` lists what is queued.
 - **Hosting, the demo page, `/q?name=`.** Stage 3. The `/i/<slug>.jpg` and
   `/i/<slug>/400x300.jpg` shorthand URLs in the plan need a rewrite layer and
   belong to the published service; the library emits the explicit static path
@@ -454,5 +451,3 @@ Health rather than in the matcher.
   no copyright; a CC0 dedication plus an honest notice does not overclaim),
   **MIT** for the code and the index, and an `ATTRIBUTION.md` recording the
   model, the date and the prompt template.
-- **Any Health integration.** No schema change, no migration, no upload route —
-  which is precisely why this is unblocked by the pending Postgres cutover.

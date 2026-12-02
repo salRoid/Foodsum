@@ -1,23 +1,6 @@
 # Foodsum — decision log
 
-**Why Foodsum is the way it is.** Append-only, newest first: when a decision is
-made, record it here *at the time*, with the reasoning and what was rejected.
-A decision whose reason isn't written down gets re-litigated, or quietly undone
-by whoever touches it next.
-
-**Scope: Foodsum only.** Decisions that bind every app — the Core design system,
-the page shape, the integration contract, analytics, deploy and security — live
-in **`../DECISIONS.md`** and are referenced from here, never restated. If a
-decision here disagrees with that file about something suite-wide, that file
-wins.
-
-> **⚠️ HISTORICAL RECORD — append-only. Entries are true AS OF THEIR DATE.**
->
-> Entries written before **2026-08-27** describe the retired DigitalOcean
-> droplet (`165.22.216.48`, PM2). The suite runs in Docker on the VPS
-> `200.234.42.67` and deploys are `cd Lumen && ./deploy-vps.sh <App>`.
-> **Never take infrastructure facts from this file** — take the reasoning; take
-> the host, the deploy command and the runtime from `Lumen/DEPLOY.md`.
+Append-only, newest first. Foodsum only; suite-wide decisions are in `../DECISIONS.md`. Entries are true as of their date — take infrastructure facts from `../DEPLOY.md`, not from here.
 
 Format: what was decided · why · what was rejected · consequences.
 

@@ -32,7 +32,10 @@ actually LOGGED recently, which is the queue that matters.
 
 **Fixed prefix + subject.** There are exactly two prefixes — one for a dish, one
 for a meal — both in `STYLE.md`, both versioned. `npm run missing` prints the
-right one, fully assembled, under every entry. **Copy it verbatim.** Do not
+right one, fully assembled, under every entry, and each `missing[]` record in
+`corpus/brief.json` carries the same assembled `prompt`. `brief` covers dishes
+only; for a meal, use `npm run missing -- --meals`, which also prints its
+`must show:` list. **Copy it verbatim.** Do not
 rewrite, shorten, embellish or "improve" a prefix for a particular subject — a
 per-subject prefix is exactly how a set of three hundred images stops looking
 like one set, and that is the whole problem this specification exists to solve.
